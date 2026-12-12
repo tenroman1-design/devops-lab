@@ -1,0 +1,67 @@
+---
+- name: Настроить Nginx перед Docker-приложением
+  hosts: web
+  become: true
+  vars:
+    nginx_student_name: Ekaterina Afanasyeva
+  tasks:
+    - name: Проверить приложение на loopback-адресе ВМ
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        status_code: 200
+        use_proxy: false
+
+    - name: Установить Nginx без запуска конфигурации по умолчанию
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        policy_rc_d: 101
+
+    - name: Установить команду проверки нового сайта
+      ansible.builtin.copy:
+        src: validate-nginx-site
+        dest: /usr/local/sbin/validate-nginx-site
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Настроить reverse proxy
+      ansible.builtin.template:
+        src: docker-app.conf.j2
+        dest: /etc/nginx/sites-available/docker-app
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/local/sbin/validate-nginx-site %s
+      notify: Перезапустить Nginx
+
+    - name: Включить сайт приложения
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/docker-app
+        dest: /etc/nginx/sites-enabled/docker-app
+        state: link
+      notify: Перезапустить Nginx
+
+    - name: Выключить стандартный сайт с привязкой ко всем адресам
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Перезапустить Nginx
+
+    - name: Проверить установленную конфигурацию Nginx
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Запустить Nginx и включить автозапуск
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Перезапустить Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
