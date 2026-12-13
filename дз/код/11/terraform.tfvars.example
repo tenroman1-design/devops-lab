@@ -1,0 +1,10 @@
+# cp terraform.tfvars.example terraform.tfvars   (terraform.tfvars в Git не попадает)
+prefix = "ivanov-petrov"     # ← фамилии команды латиницей, строчными, через дефис
+
+# allowed_ssh_cidr = "203.0.113.25/32"   # SSH только с вашего IP: curl -s ifconfig.me
+
+# Часть 6: две копии бэкенда за nginx
+# backend_count = 2
+
+# Пароль базы СЮДА НЕ ПИШЕМ. Только переменная окружения:
+#   export TF_VAR_db_password="$(openssl rand -hex 12)"
