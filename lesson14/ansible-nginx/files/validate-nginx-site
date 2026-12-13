@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+config=$(mktemp)
+trap 'rm -f "$config"' EXIT
+
+printf 'events {}\nhttp {\n    include "%s";\n}\n' "$1" > "$config"
+/usr/sbin/nginx -t -c "$config"
